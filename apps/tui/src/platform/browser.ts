@@ -1,0 +1,45 @@
+// @effect-diagnostics nodeBuiltinImport:off
+import * as NodeChildProcess from "node:child_process";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { t } from "../ui/language.ts";
+
+export function browserCommand(
+  url: string,
+  platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv,
+): { command: string; args: string[] } | null {
+  const parsed = new URL(url);
+  if (!["https:", "http:"].includes(parsed.protocol)) throw new Error(t("Invalid PR URL."));
+  if (env.SSH_CONNECTION || env.SSH_TTY) return null;
+  if (platform === "darwin") return { command: "open", args: [url] };
+  if (platform === "win32")
+    return { command: "rundll32.exe", args: ["url.dll,FileProtocolHandler", url] };
+  if (platform === "linux" && (env.DISPLAY || env.WAYLAND_DISPLAY))
+    return { command: "xdg-open", args: [url] };
+  return null;
+}
+
+export async function openBrowser(url: string): Promise<boolean> {
+  const launch = browserCommand(
+    url,
+    HostProcess.Platform.defaultValue(),
+    HostProcess.Environment.defaultValue(),
+  );
+  if (!launch) return false;
+  await new Promise<void>((resolve, reject) => {
+    // The browser must outlive the TUI without keeping its terminal session open.
+    const child = NodeChildProcess.spawn(launch.command, launch.args, {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    child.once("error", () =>
+      reject(new Error(t("Could not launch your browser. Open or copy the link below."))),
+    );
+    child.once("spawn", () => {
+      child.unref();
+      resolve();
+    });
+  });
+  return true;
+}

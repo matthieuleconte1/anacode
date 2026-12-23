@@ -1,0 +1,17 @@
+Anacode
+Copyright (c) 2026 Steven Matchett (T3 Code TUI fork additions, https://github.com/StevenMatchett/t3tui)
+
+This repository includes T3 Code, Copyright (c) 2026 T3 Tools Inc., under the MIT License.
+The upstream license remains in LICENSE. New fork code is distributed under the same license unless
+a file says otherwise.
+
+The terminal client in apps/tui includes work derived from opencode
+(https://github.com/anomalyco/opencode), Copyright (c) 2025 opencode, under the MIT License in
+LICENSE: its color themes, its motion curves, its logo lettering style, its conversation tabs, and
+its screen layouts.
+
+Its default color theme uses the colors of Hermes Agent
+(https://github.com/NousResearch/hermes-agent), Copyright (c) 2025 Nous Research, under the MIT
+License.
+
+This fork is not affiliated with or endorsed by T3 Tools Inc., Anthropic, opencode, or Nous Research.

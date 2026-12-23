@@ -1,0 +1,99 @@
+import { RegistryContext } from "@effect/atom-react";
+import { useRenderer } from "@opentui/react";
+import type { GitResolvedPullRequest } from "@t3tools/contracts";
+import { useContext, useEffect, useState } from "react";
+import type { TuiClient } from "../connection/clientRuntime.ts";
+import { openBrowser } from "../platform/browser.ts";
+import { useKeyLayer } from "../ui/keymap.ts";
+import { Stack, Text } from "../ui/primitives.tsx";
+import { inlineTerminalText } from "../ui/textLayout.ts";
+import { t } from "../ui/language.ts";
+
+export function PullRequestPanel({
+  client,
+  cwd,
+  branch,
+  active,
+  onClose,
+}: {
+  readonly client: TuiClient;
+  readonly cwd: string;
+  readonly branch: string | null;
+  readonly active: boolean;
+  readonly onClose: () => void;
+}) {
+  const registry = useContext(RegistryContext);
+  const renderer = useRenderer();
+  const [request, setRequest] = useState<GitResolvedPullRequest | null>(null);
+  const [status, setStatus] = useState(t("Finding pull request..."));
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    void client
+      .resolvePullRequest(registry, { cwd, branch })
+      .then(async (pr) => {
+        if (cancelled) return;
+        const url = new URL(pr.url);
+        if (!["https:", "http:"].includes(url.protocol)) throw new Error(t("Invalid PR URL."));
+        setRequest(pr);
+        const opened = await openBrowser(pr.url);
+        if (!cancelled)
+          setStatus(
+            opened
+              ? t("Opened in your browser.")
+              : t("Open the link below in your local browser, or press C to copy it."),
+          );
+      })
+      .catch((error: unknown) => {
+        if (!cancelled)
+          setStatus(error instanceof Error ? error.message : t("Could not open the pull request."));
+      });
+    return () => {
+      cancelled = true;
+    };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The retry counter reruns the same lookup.
+  }, [client, registry, cwd, branch, attempt]);
+  const copy = () => {
+    if (request)
+      setStatus(
+        renderer.copyToClipboardOSC52(request.url)
+          ? t("PR URL copied.")
+          : t("Clipboard unavailable; use the link below."),
+      );
+  };
+  useKeyLayer("pullRequest", {
+    active,
+    modal: true,
+    bindings: {
+      "pullRequest.close": onClose,
+      "pullRequest.copy": copy,
+      "pullRequest.retry": () => {
+        setRequest(null);
+        setStatus(t("Finding pull request..."));
+        setAttempt((value) => value + 1);
+      },
+    },
+  });
+  return (
+    <Stack flexDirection="column" gap={1}>
+      <Text>{inlineTerminalText(status)}</Text>
+      {request ? (
+        <>
+          <Text strong>{`#${request.number} ${inlineTerminalText(request.title)}`}</Text>
+          <Text tone="muted">{inlineTerminalText(request.headBranch)}</Text>
+          <Text tone="accent">
+            <a href={request.url}>{request.url}</a>
+          </Text>
+          <Text
+            tone="accent"
+            onMouseDown={(event) => {
+              if (event.button === 0) copy();
+            }}
+          >
+            {t("[ Copy PR URL ]")}
+          </Text>
+        </>
+      ) : null}
+    </Stack>
+  );
+}

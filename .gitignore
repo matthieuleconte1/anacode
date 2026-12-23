@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+*.log
+.env*
+.t3
+sons/sons/
+sons/choix.json

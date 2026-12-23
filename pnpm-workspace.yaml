@@ -1,0 +1,89 @@
+packages:
+  - apps/tui
+  - packages/*
+
+allowBuilds:
+  esbuild: false
+  ffi-rs: false
+  koffi: false
+
+catalog:
+  "@effect/atom-react": 4.2.0
+  "@effect/vitest": 4.2.0
+  "@noble/curves": 1.9.1
+  "@noble/hashes": 1.8.0
+  "@opentui/core": 0.5.11
+  "@opentui/react": 0.5.11
+  "@pierre/diffs": 1.7.0-beta.4
+  "@types/culori": ^4.0.1
+  "@types/node": 24.12.4
+  "@types/react": ~19.3.0
+  "culori": ^4.0.2
+  "effect": 4.2.0
+  "jsonc-parser": 3.3.1
+  "jszip": 3.10.1
+  "lightningcss": 1.33.0
+  "react": 19.3.0
+  "react-devtools-core": 7.0.1
+  "scheduler": 0.27.0
+  "typescript": 7.0.2
+  "vite": npm:@voidzero-dev/vite-plus-core@8.4.0
+  "vite-plus": 1.9.0
+  "web-tree-sitter": 0.25.10
+  "ws": 8.22.0
+  "yaml": ^2.9.0
+  "mdast-util-directive": 3.1.0
+  "micromark-extension-directive": 4.0.0
+  "micromark-util-character": 2.1.1
+  "micromark-util-decode-string": 2.0.1
+  "micromark-util-types": 2.0.2
+  "rehype-raw": 7.0.0
+  "rehype-sanitize": 6.0.0
+  "remark-breaks": 4.0.0
+  "remark-cjk-friendly": 2.3.4
+  "remark-cjk-friendly-gfm-strikethrough": 2.3.3
+  "remark-gfm": 4.0.1
+  "remark-parse": 11.0.0
+  "remark-rehype": 11.1.2
+  "unified": 11.0.5
+
+overrides:
+  "mdast-util-math": 3.0.0
+  "micromark-extension-llm-math": 3.1.0
+  "micromark": 4.0.2
+  "micromark-core-commonmark": 2.0.3
+  "micromark-extension-gfm-footnote": 2.1.0
+  "mdast-util-to-hast": 13.2.1
+  "@pierre/diffs": 1.7.0-beta.4
+  "@vitest/browser": 5.1.2
+  "@effect/atom-react": "catalog:"
+  "@effect/vitest": "catalog:"
+  "@effect/vitest>vitest": "-"
+  "remark-math>micromark-extension-math": npm:micromark-extension-llm-math@3.1.0
+  "micromark-extension-gfm-table": 2.1.1
+  "@types/node": "catalog:"
+  "effect": "catalog:"
+  "lightningcss": "catalog:"
+  "ws@^8": "catalog:"
+  "vite": "catalog:"
+  "vite-plus": "catalog:"
+  "yaml": "catalog:"
+
+packageExtensions:
+  "@effect/vitest@*":
+    dependencies:
+      vite-plus: "catalog:"
+
+patchedDependencies:
+  "mdast-util-math@3.0.0": patches/mdast-util-math@3.0.0.patch
+  "micromark-extension-llm-math@3.1.0": patches/micromark-extension-llm-math@3.1.0.patch
+  "micromark-extension-gfm-table@2.1.1": patches/micromark-extension-gfm-table@2.1.1.patch
+  "micromark@4.0.2": patches/micromark@4.0.2.patch
+  "micromark-core-commonmark@2.0.3": patches/micromark-core-commonmark@2.0.3.patch
+  "micromark-extension-gfm-footnote@2.1.0": patches/micromark-extension-gfm-footnote@2.1.0.patch
+  "mdast-util-to-hast@13.2.1": patches/mdast-util-to-hast@13.2.1.patch
+  "@effect/vitest@4.2.0": patches/@effect__vitest@4.2.0.patch
+  "@pierre/diffs@1.7.0-beta.4": patches/@pierre__diffs@1.7.0-beta.4.patch
+  "effect@4.2.0": patches/effect@4.2.0.patch
+  "@vitest/browser@5.1.2": patches/@vitest__browser@5.1.2.patch
+  "@zip.js/zip.js@2.25.0": patches/@zip.js__zip.js@2.25.0.patch

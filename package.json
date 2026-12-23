@@ -1,0 +1,15 @@
+{
+  "name": "anacode",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "install:tui": "./install.sh",
+    "test": "pnpm --filter @t3tools/tui test",
+    "typecheck": "pnpm --filter @t3tools/tui typecheck"
+  },
+  "engines": {
+    "node": ">=26.4.0"
+  },
+  "packageManager": "pnpm@12.26.0"
+}

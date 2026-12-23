@@ -1,0 +1,388 @@
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import {
+  type ThreadPendingApproval as PendingApproval,
+  type ThreadPendingUserInput as PendingUserInput,
+} from "@t3tools/client-runtime/state/thread-requests";
+import type { ThreadId } from "@t3tools/contracts";
+import type { MouseEvent } from "@opentui/core";
+import { useContext, useState } from "react";
+import type { TuiClient } from "../connection/clientRuntime.ts";
+import {
+  approvalDetail,
+  approvalOptions,
+  approvalStripFits,
+  refusalOption,
+  answersAreComplete,
+  type QuestionAnswers,
+} from "../features/chat/interactions.ts";
+import { useKeyLayer } from "../ui/keymap.ts";
+import { Stack, Text } from "../ui/primitives.tsx";
+import { RowSurface, SelectionRow } from "../ui/SelectionRow.tsx";
+import { inlineTerminalText, wrapTerminalLines } from "../ui/textLayout.ts";
+import { PromptEditor } from "./PromptEditor.tsx";
+import { t } from "../ui/language.ts";
+
+interface RequestViewProps {
+  readonly client: TuiClient;
+  readonly threadId: ThreadId;
+  readonly active: boolean;
+  readonly width: number;
+  readonly height: number;
+  readonly onBack: () => void;
+}
+
+export function Approval({
+  request,
+  client,
+  threadId,
+  cwd,
+  active,
+  width,
+  height,
+  onBack,
+}: RequestViewProps & {
+  readonly request: PendingApproval;
+  /** The thread's own folder, which needs no mention. */
+  readonly cwd: string | null;
+}) {
+  const registry = useContext(RegistryContext);
+  const state = useAtomValue(client.actions.state(threadId));
+  const options = approvalOptions(request);
+  const [choice, setChoice] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const selectedIndex = Math.min(choice, options.length - 1);
+  const selected = options[selectedIndex]!;
+  const waiting =
+    state.pending !== null || state.replies.some((reply) => reply.requestId === request.requestId);
+  const lines = wrapTerminalLines(approvalDetail(request, cwd), width);
+  const strip = approvalStripFits(options, width);
+  // A blank row, the options, and the row that explains them.
+  const count = Math.max(1, height - (strip ? 1 : options.length) - 2);
+  const refusal = refusalOption(options);
+  const answer = (option: (typeof options)[number]) => {
+    if (waiting) return;
+    void client.actions.reply(registry, threadId, {
+      kind: "approval",
+      requestId: request.requestId,
+      decision: option.decision,
+    });
+  };
+  const choose = (index: number) => {
+    setChoice(Math.max(0, Math.min(options.length - 1, index)));
+  };
+  useKeyLayer("approval", {
+    active,
+    bindings: {
+      "approval.back": onBack,
+      "approval.pageUp": () => setOffset((value) => Math.max(0, value - count)),
+      "approval.pageDown": () =>
+        setOffset((value) => Math.min(Math.max(0, lines.length - count), value + count)),
+      "approval.up": () => choose(selectedIndex - 1),
+      "approval.down": () => choose(selectedIndex + 1),
+      "approval.submit": () => answer(selected),
+      "approval.pick": (key) => {
+        const option = options[Number(key?.name) - 1];
+        if (!option) return false;
+        choose(Number(key?.name) - 1);
+        answer(option);
+      },
+      "approval.decline": () => (refusal ? answer(refusal) : onBack()),
+    },
+  });
+  const press = (index: number) => ({
+    onMouseDown: (event: MouseEvent) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      choose(index);
+      answer(options[index]!);
+    },
+  });
+  return (
+    <Stack flexDirection="column" height="100%" overflow="hidden">
+      <Text height={count} flexShrink={0} wrapMode="none">
+        {lines.slice(offset, offset + count).join("\n")}
+      </Text>
+      <Stack height={1} flexShrink={0} />
+      {strip ? (
+        <Stack height={1} flexShrink={0} flexDirection="row" gap={1}>
+          {options.map((option, index) => (
+            <RowSurface
+              key={option.decision}
+              id={`approval-${option.decision}`}
+              selected={index === selectedIndex}
+              active={active && !waiting}
+              height={1}
+              paddingX={1}
+              {...press(index)}
+            >
+              <Text height={1} wrapMode="none" strong={index === selectedIndex}>
+                {`${index + 1} ${inlineTerminalText(option.label)}`}
+              </Text>
+            </RowSurface>
+          ))}
+        </Stack>
+      ) : (
+        options.map((option, index) => (
+          <Stack
+            key={option.decision}
+            id={`approval-${option.decision}`}
+            height={1}
+            flexShrink={0}
+            {...press(index)}
+          >
+            <SelectionRow
+              label={`${index + 1} ${option.label}`}
+              selected={index === selectedIndex}
+              active={active && !waiting}
+            />
+          </Stack>
+        ))
+      )}
+      <Text
+        height={1}
+        flexShrink={0}
+        wrapMode="none"
+        truncate
+        tone={state.error ? "danger" : "muted"}
+      >
+        {state.error ??
+          (waiting ? t("Answer sent, waiting for the agent.") : (selected.warning ?? ""))}
+      </Text>
+    </Stack>
+  );
+}
+
+export function Questions({
+  request,
+  client,
+  threadId,
+  active,
+  width,
+  height,
+  onBack,
+}: RequestViewProps & { readonly request: PendingUserInput }) {
+  const registry = useContext(RegistryContext);
+  const state = useAtomValue(client.actions.state(threadId));
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [choice, setChoice] = useState(0);
+  const [answers, setAnswers] = useState<QuestionAnswers>({});
+  const [editing, setEditing] = useState(
+    request.questions[0]?.options.length === 0 && request.questions[0]?.allowCustomAnswer !== false,
+  );
+  const [custom, setCustom] = useState("");
+  const [offset, setOffset] = useState(0);
+  const question = request.questions[questionIndex]!;
+  const canCustom = question.allowCustomAnswer !== false;
+  const continueIndex = question.options.length + (canCustom ? 1 : 0);
+  const waiting =
+    state.pending !== null || state.replies.some((reply) => reply.requestId === request.requestId);
+  const answer = answers[question.id];
+  const selected =
+    typeof answer === "string"
+      ? question.options.some((option) => (option.value ?? option.label) === answer)
+        ? [answer]
+        : []
+      : (answer ?? []);
+  const lines = wrapTerminalLines(
+    `${question.question}\n${question.options[choice]?.description ?? ""}`,
+    width,
+  );
+  const editorHeight = editing ? Math.max(1, Math.min(3, Math.floor(height / 3))) : 0;
+  const optionRows = Math.max(1, Math.min(continueIndex + 1, 6, height - editorHeight - 3));
+  const count = Math.max(1, height - optionRows - editorHeight - 2);
+  const toggle = (index = choice) => {
+    const option = question.options[index];
+    if (!option) return;
+    const value = option.value ?? option.label;
+    setAnswers((current) => ({
+      ...current,
+      [question.id]: question.multiSelect
+        ? selected.includes(value)
+          ? selected.filter((item) => item !== value)
+          : [...selected, value]
+        : value,
+    }));
+  };
+  const beginCustomAnswer = () => {
+    if (!canCustom) return;
+    setCustom(
+      typeof answer === "string" &&
+        !question.options.some((option) => (option.value ?? option.label) === answer)
+        ? answer
+        : "",
+    );
+    setChoice(question.options.length);
+    setEditing(true);
+  };
+  const continueOrSubmit = () => {
+    if (
+      !answersAreComplete(
+        { ...request, questions: [question] },
+        Object.fromEntries([[question.id, answer ?? ""]]),
+      )
+    )
+      return;
+    if (questionIndex < request.questions.length - 1) {
+      const nextIndex = questionIndex + 1;
+      const next = request.questions[nextIndex]!;
+      setQuestionIndex(nextIndex);
+      setChoice(0);
+      setCustom("");
+      setEditing(next.options.length === 0 && next.allowCustomAnswer !== false);
+      setOffset(0);
+    } else if (answersAreComplete(request, answers))
+      void client.actions.reply(registry, threadId, {
+        kind: "user-input",
+        requestId: request.requestId,
+        answers,
+      });
+  };
+  const activate = (index = choice) => {
+    if (waiting) return;
+    setChoice(index);
+    if (index < question.options.length) {
+      toggle(index);
+      if (!question.multiSelect) setChoice(continueIndex);
+    } else if (index < continueIndex) beginCustomAnswer();
+    else continueOrSubmit();
+  };
+  const moveChoice = (offset: number) => {
+    setChoice((value) => (value + offset + continueIndex + 1) % (continueIndex + 1));
+    setOffset(0);
+  };
+  useKeyLayer("question", {
+    active,
+    typing: editing,
+    bindings: {
+      "question.back": () => {
+        if (editing) setEditing(false);
+        else onBack();
+      },
+      "question.previous": {
+        enabled: !editing && questionIndex > 0,
+        run: () => {
+          const previousIndex = questionIndex - 1;
+          const previous = request.questions[previousIndex]!;
+          setQuestionIndex(previousIndex);
+          setChoice(0);
+          setEditing(previous.options.length === 0 && previous.allowCustomAnswer !== false);
+          setOffset(0);
+        },
+      },
+      "question.up": {
+        enabled: !editing,
+        run: () => {
+          setChoice((value) => Math.max(0, value - 1));
+          setOffset(0);
+        },
+      },
+      "question.down": { enabled: !editing, run: () => moveChoice(1) },
+      "question.previousChoice": { enabled: !editing, run: () => moveChoice(-1) },
+      "question.pageUp": {
+        enabled: !editing,
+        run: () => setOffset((value) => Math.max(0, value - count)),
+      },
+      "question.pageDown": {
+        enabled: !editing,
+        run: () => setOffset((value) => Math.min(Math.max(0, lines.length - count), value + count)),
+      },
+      "question.toggle": {
+        enabled: !editing && !waiting && choice < question.options.length,
+        run: () => toggle(),
+      },
+      "question.custom": { enabled: !editing && !waiting && canCustom, run: beginCustomAnswer },
+      "question.activate": { enabled: !editing, run: () => activate() },
+    },
+  });
+  const items = [
+    ...question.options.map((option) => ({
+      id: JSON.stringify([question.id, "option", option.value ?? option.label]),
+      label: `${question.multiSelect ? (selected.includes(option.value ?? option.label) ? "[x] " : "[ ] ") : ""}${inlineTerminalText(option.label)}`,
+      current: !question.multiSelect && selected.includes(option.value ?? option.label),
+    })),
+    ...(canCustom
+      ? [
+          {
+            id: JSON.stringify([question.id, "custom"]),
+            label: `${question.options.length ? t("Type a different answer") : t("Type your answer")}${typeof answer === "string" && !question.options.some((option) => (option.value ?? option.label) === answer) ? `: ${inlineTerminalText(answer)}` : ""}`,
+          },
+        ]
+      : []),
+    {
+      id: JSON.stringify([question.id, "submit"]),
+      label: questionIndex === request.questions.length - 1 ? t("Submit answers") : t("Continue"),
+    },
+  ];
+  const start = Math.max(
+    0,
+    Math.min(choice - Math.floor(optionRows / 2), items.length - optionRows),
+  );
+  return (
+    <Stack flexDirection="column" height="100%" overflow="hidden">
+      <Text
+        height={1}
+        wrapMode="none"
+      >{t`Question ${questionIndex + 1}/${request.questions.length}: ${inlineTerminalText(question.header)}`}</Text>
+      <Stack height={count} flexShrink={0} flexDirection="column">
+        <Text height={count} wrapMode="none">
+          {lines.slice(offset, offset + count).join("\n")}
+        </Text>
+      </Stack>
+      {items.slice(start, start + optionRows).map((item, index) => {
+        const itemIndex = start + index;
+        return (
+          <Stack
+            key={item.id}
+            height={1}
+            flexShrink={0}
+            onMouseDown={(event) => {
+              if (event.button !== 0 || !active || waiting || editing) return;
+              event.preventDefault();
+              event.stopPropagation();
+              activate(itemIndex);
+            }}
+          >
+            <SelectionRow
+              label={item.label}
+              current={"current" in item && item.current}
+              selected={itemIndex === choice}
+              active={active && !waiting && !editing}
+            />
+          </Stack>
+        );
+      })}
+      {editing ? (
+        <PromptEditor
+          key={question.id}
+          value={custom}
+          onChange={setCustom}
+          onSubmit={(value) => {
+            if (value.trim()) {
+              setAnswers((current) => ({ ...current, [question.id]: value.trim() }));
+              setEditing(false);
+              setChoice(continueIndex);
+            }
+          }}
+          focused={active && !waiting}
+          placeholder={t("Your answer...")}
+          height={editorHeight}
+        />
+      ) : null}
+      <Text
+        height={1}
+        flexShrink={0}
+        wrapMode="none"
+        truncate
+        tone={state.error ? "danger" : "muted"}
+      >
+        {state.error ??
+          (waiting
+            ? t("Answer sent, waiting for the agent.")
+            : editing
+              ? t("enter keep · shift+enter new line · esc cancel")
+              : t("↑↓ select · enter choose · esc write a message instead"))}
+      </Text>
+    </Stack>
+  );
+}
