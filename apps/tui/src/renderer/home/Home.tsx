@@ -229,6 +229,7 @@ export function Home({
       client={draft.client}
       threadId={DRAFT_THREAD_ID}
       where="home"
+      folder={cwd}
       everyModel={everyModel}
       active={active && !starting}
       focused

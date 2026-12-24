@@ -46,6 +46,7 @@ download() {
     say "Téléchargement dans $directory..."
     mkdir -p "$(dirname -- "$directory")"
     git clone --quiet --depth 1 "$repository" "$directory"
+    git -C "$directory" config anacode.autoupdate auto
     return
   fi
   is_anacode "$directory" || fail "$directory existe déjà et ne contient pas Anacode."
@@ -53,6 +54,8 @@ download() {
     || fail "$directory contient vos modifications. Enregistrez-les, puis relancez."
   say "Mise à jour de $directory..."
   git -C "$directory" pull --quiet --ff-only
+  git -C "$directory" config --get anacode.autoupdate >/dev/null \
+    || git -C "$directory" config anacode.autoupdate auto
 }
 
 main() {

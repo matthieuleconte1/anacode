@@ -185,4 +185,12 @@ describe("home", () => {
     await settle();
     expect(bar()).not.toContain("First conversation");
   });
+
+  it("runs a command after ! in a folder that is no project yet", async () => {
+    const { driver, settle } = await start({ folder: "/workspace/new" });
+    await driver.input.typeText("!git status");
+    await driver.input.pressKey("RETURN");
+    await settle();
+    expect(driver.captureFrame()).toContain("$ git status · exit 0");
+  });
 });

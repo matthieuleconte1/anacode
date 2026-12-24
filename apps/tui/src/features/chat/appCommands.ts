@@ -30,8 +30,10 @@ export type AppCommandName =
   | "tasks"
   | "terminal"
   | "theme"
+  | "transparent"
   | "cursor"
   | "threads"
+  | "update"
   | "usage"
   | "verbose"
   | "worktree";
@@ -82,6 +84,11 @@ export const APP_COMMANDS: readonly AppCommand[] = [
   { name: "usage", aliases: ["limits"], detail: "Show what is left on every account." },
   { name: "cost", aliases: ["tokens"], detail: "Show tokens and API price, with charts." },
   { name: "theme", face: "anacode", detail: "Change the colors." },
+  {
+    name: "transparent",
+    face: "anacode",
+    detail: "Turn the transparent background on or off.",
+  },
   { name: "cursor", detail: "Change the shape of the text cursor." },
   { name: "language", aliases: ["lang", "langue"], detail: "Change the language." },
   {
@@ -90,6 +97,7 @@ export const APP_COMMANDS: readonly AppCommand[] = [
     face: "attenna",
     detail: "Change the light that answers.",
   },
+  { name: "update", aliases: ["upgrade"], detail: "Look for a new version." },
   { name: "config", aliases: ["settings", "login"], detail: "Open settings and accounts." },
   { name: "threads", face: "anacode", detail: "Browse every project and conversation." },
   { name: "open", detail: "Open this folder in Finder or an editor.", where: "thread" },

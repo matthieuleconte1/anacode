@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, it } from "@effect/vitest";
+// @effect-diagnostics nodeBuiltinImport:off
+import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "@effect/vitest";
 import { MouseButtons } from "@opentui/core/testing";
 import { TurnId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
@@ -100,6 +104,48 @@ describe("composer commands and file mentions", () => {
       threadId: id,
       message: { text: expect.stringContaining("On branch main") },
     });
+  });
+
+  it("completes folders and files after !, while Enter still runs what is written", async () => {
+    const folder = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "tui-shell-"));
+    onTestFinished(() => NodeFSP.rm(folder, { recursive: true, force: true }));
+    await NodeFSP.mkdir(NodePath.join(folder, "Mes photos/vacances"), { recursive: true });
+    await NodeFSP.writeFile(NodePath.join(folder, "Mes notes.txt"), "");
+    await NodeFSP.writeFile(NodePath.join(folder, "Mes photos/mer.txt"), "");
+    const ran: string[] = [];
+    const { driver, fixture, id } = await setup(true, {
+      runLocalCommand: async (command) => {
+        ran.push(command);
+        return { output: "", exitCode: 0 };
+      },
+    });
+    await act(async () =>
+      driver.registry.update(fixture.states[0]!, (state) => ({
+        ...state,
+        data: Option.map(state.data, (thread) => ({ ...thread, worktreePath: folder })),
+      })),
+    );
+    const draft = () => driver.registry.get(fixture.client.actions.state(id)).draft;
+    const shows = (text: string) =>
+      vi.waitFor(async () => {
+        await driver.flush();
+        expect(driver.captureFrame()).toContain(text);
+      });
+    await driver.input.typeText("!cat me");
+    await shows("Mes notes.txt");
+    expect(driver.captureFrame()).toContain("Mes photos/");
+    await driver.input.pressKey("TAB");
+    expect(draft()).toBe("cat Mes\\ photos/");
+    await shows("vacances/");
+    await driver.input.pressKey("ARROW_DOWN");
+    await driver.input.pressKey("RETURN");
+    expect(draft()).toBe("cat Mes\\ photos/mer.txt ");
+    expect(driver.captureFrame()).not.toContain("vacances/");
+    await driver.input.typeText("Mes");
+    await shows("Mes notes.txt");
+    await driver.input.pressKey("RETURN");
+    await settle(driver);
+    expect(ran).toEqual(["cat Mes\\ photos/mer.txt Mes"]);
   });
 
   it("sets a message aside with Ctrl+S, and clears one with Esc twice until Up", async () => {

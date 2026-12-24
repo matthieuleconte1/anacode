@@ -121,6 +121,10 @@ export function openTuiSessionState(options: {
   db.exec(
     "CREATE TABLE IF NOT EXISTS ui_preferences (field TEXT PRIMARY KEY, value TEXT NOT NULL)",
   );
+  // Transparent used to be a theme of its own.
+  db.exec(
+    "INSERT OR IGNORE INTO ui_preferences (field, value) SELECT 'background', 'clear' FROM ui_preferences WHERE field = 'themeName' AND value = 'transparent'; DELETE FROM ui_preferences WHERE field = 'themeName' AND value = 'transparent'",
+  );
   const environment = options.environmentId;
   const origin = new URL(options.httpOrigin).origin;
   const session = claimSession(db, options.stateDirectory, environment, origin);

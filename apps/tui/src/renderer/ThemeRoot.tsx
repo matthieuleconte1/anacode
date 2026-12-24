@@ -26,6 +26,9 @@ interface ThemeControl {
   readonly preview: (name: ThemeName | null) => void;
   readonly save: (name: ThemeName) => void;
   readonly saveMode: (mode: ThemePreference) => void;
+  /** Whether the terminal shows behind the theme. */
+  readonly clear: boolean;
+  readonly saveClear: (clear: boolean) => void;
   readonly cursor: CursorChoice;
   /** Shows a cursor without saving it; null returns to the saved one. */
   readonly previewCursor: (cursor: CursorChoice | null) => void;
@@ -65,6 +68,7 @@ export function ThemeRoot({
   const [mode, setMode] = useState<ThemePreference>(
     () => client.session?.themePreference() ?? "auto",
   );
+  const [clear, setClear] = useState(() => client.session?.preference("background") === "clear");
   const [cursor, setCursor] = useState(() => cursorChoice(client.session?.preference("cursor")));
   const [spoken, setSpoken] = useState(language);
   const [{ light, lightPlays }, setLight] = useState<{ light: LightChoice; lightPlays: number }>(
@@ -102,6 +106,11 @@ export function ThemeRoot({
         setMode(next);
         client.session?.saveThemePreference(next);
       },
+      clear,
+      saveClear: (next) => {
+        setClear(next);
+        client.session?.savePreference("background", next ? "clear" : "solid");
+      },
       cursor,
       previewCursor: setPreviewingCursor,
       saveCursor: (next) => {
@@ -122,7 +131,7 @@ export function ThemeRoot({
         client.session?.savePreference("light", next);
       },
     }),
-    [client, name, mode, resolved, cursor, spoken, light, lightPlays],
+    [client, name, mode, resolved, clear, cursor, spoken, light, lightPlays],
   );
   return (
     <ThemeControlContext.Provider value={control}>
@@ -134,7 +143,7 @@ export function ThemeRoot({
         theme={
           face === "attenna"
             ? resolveAttennaTheme(resolved)
-            : resolveTheme(previewing ?? name, resolved)
+            : resolveTheme(previewing ?? name, resolved, clear)
         }
       >
         {children}

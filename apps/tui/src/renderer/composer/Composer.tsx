@@ -5,9 +5,11 @@ import type { ThreadId } from "@t3tools/contracts";
 import { getProviderOptionDescriptors } from "@t3tools/shared/model";
 import * as Option from "effect/Option";
 import stringWidth from "string-width";
+import * as NodeProcess from "node:process";
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TuiClient } from "../../connection/clientRuntime.ts";
 import { skillCompletionAt } from "../../features/chat/skillCompletion.ts";
+import { completeShellWord } from "../../features/chat/shellCompletion.ts";
 import { pathCompletionAt } from "../../features/chat/pathCompletion.ts";
 import {
   buildComposerPromptHistoryEntries,
@@ -33,6 +35,7 @@ import type { ThemeToken } from "../../ui/theme.ts";
 import { PromptEditor, type PromptEditorControl, type PromptSnapshot } from "../PromptEditor.tsx";
 import { ComposerMenu } from "./ComposerMenu.tsx";
 import { KeyHint } from "../conversation/FooterRow.tsx";
+import { useShellCompletion } from "./useShellCompletion.ts";
 import { useComposerChoices } from "./useComposerChoices.ts";
 import { t } from "../../ui/language.ts";
 
@@ -253,6 +256,7 @@ export function Composer({
   client,
   threadId,
   where = "thread",
+  folder = null,
   everyModel,
   active,
   visible = true,
@@ -285,6 +289,8 @@ export function Composer({
   readonly threadId: ThreadId;
   /** Home has no conversation yet, so commands about one are left out there. */
   readonly where?: "thread" | "home";
+  /** Where its first message will start, when that is no project yet. */
+  readonly folder?: string | null;
   /** Offers these instead of the current provider's models. */
   readonly everyModel?: readonly ModelChoice[];
   readonly active: boolean;
@@ -344,6 +350,8 @@ export function Composer({
     Option.getOrNull(shell.snapshot)?.projects.find((item) => item.id === thread?.projectId)
       ?.workspaceRoot ??
     null;
+  // Shell commands only run on this computer, so the folder of this terminal is there too.
+  const commandFolder = client.runLocalCommand ? (cwd ?? folder ?? NodeProcess.cwd()) : null;
   const model = provider?.models.find((item) => item.slug === thread?.modelSelection.model);
   const descriptors = getProviderOptionDescriptors({
     caps: model?.capabilities ?? {},
@@ -403,19 +411,38 @@ export function Composer({
     };
   }, []);
   const completion =
-    snapshot.text === interaction.draft ? skillCompletionAt(snapshot.text, snapshot.cursor) : null;
+    !shellMode && snapshot.text === interaction.draft
+      ? skillCompletionAt(snapshot.text, snapshot.cursor)
+      : null;
   const completionKey = completion
     ? JSON.stringify([completion.start, completion.end, completion.query])
     : null;
   const pathTrigger =
-    snapshot.text === interaction.draft ? pathCompletionAt(snapshot.text, snapshot.cursor) : null;
+    !shellMode && snapshot.text === interaction.draft
+      ? pathCompletionAt(snapshot.text, snapshot.cursor)
+      : null;
   const pathKey = pathTrigger
     ? JSON.stringify(["path", pathTrigger.start, pathTrigger.end, pathTrigger.query])
     : null;
+  const shellCompletion = useShellCompletion(
+    snapshot.text,
+    snapshot.cursor,
+    shellMode && !shellRun && snapshot.text === interaction.draft ? commandFolder : null,
+  );
+  const shellWord = shellCompletion.word;
+  const shellKey = shellWord ? JSON.stringify(["shell", shellWord.start, shellWord.raw]) : null;
+  const [asked, setAsked] = useState<string | null>(null);
+  // Before the first letter it waits for Tab, so a finished command stays clear of it.
+  const shellOpen =
+    focus === 0 &&
+    shellCompletion.entries.length > 0 &&
+    (asked === shellKey || (shellWord?.raw !== "" && shellKey !== dismissed));
   const slashOpen = focused && focus === 0 && completion !== null && completionKey !== dismissed;
   const pathOpen = focused && focus === 0 && pathTrigger !== null && pathKey !== dismissed;
   const menu =
-    active && focused ? (dropdown ?? (pathOpen ? "files" : slashOpen ? "skills" : null)) : null;
+    active && focused
+      ? (dropdown ?? (shellOpen ? "shell" : pathOpen ? "files" : slashOpen ? "skills" : null))
+      : null;
   const refresh = (models: boolean) => {
     const generation = ++refreshGeneration.current;
     setRefreshing(true);
@@ -477,7 +504,8 @@ export function Composer({
   const close = () => {
     menuGeneration.current += 1;
     setDropdown(null);
-    setDismissed(pathKey ?? completionKey);
+    setDismissed(shellKey ?? pathKey ?? completionKey);
+    setAsked(null);
     setFocus(0);
   };
   const editPastes = () => {
@@ -533,7 +561,29 @@ export function Composer({
     openMenu: (id) => open(id, 0),
     onCommand: runCommand,
   });
-  const { rows, index, choose, plan } = menuHandlers;
+  const { plan } = menuHandlers;
+  const rows =
+    menu === "shell"
+      ? shellCompletion.entries.map(({ name, folder }) => ({
+          id: name,
+          label: folder ? `${name}/` : name,
+          detail: "",
+        }))
+      : menuHandlers.rows;
+  const index = Math.max(0, Math.min(cursor, rows.length - 1));
+  const choose = (selected: number) => {
+    if (menu !== "shell") {
+      menuHandlers.choose(selected);
+      return;
+    }
+    const entry = shellCompletion.entries[selected];
+    const live = editor.current?.snapshot();
+    // Keys that came with this one may have moved the cursor since the list was drawn.
+    if (!entry || !shellWord || live?.text !== snapshot.text || live.cursor !== snapshot.cursor)
+      return;
+    const completed = completeShellWord(live.text, shellWord, entry);
+    editor.current?.replace(completed.text, completed.cursor);
+  };
   // Attenna shows the model, and a setting only when it is not the usual one. The rest is in "/".
   const buttons = attenna
     ? menuHandlers.buttons.filter(
@@ -563,14 +613,14 @@ export function Composer({
     if (shellMode) {
       const command = draft.trim();
       if (!command || shellRun) return;
-      if (!client.runLocalCommand || !cwd) {
+      if (!client.runLocalCommand || !commandFolder) {
         onHint?.(t("Shell commands run only when the server is on this computer. Try /terminal."));
         return;
       }
       const controller = new AbortController();
       setShellRun({ command, controller });
       setDraft("");
-      void client.runLocalCommand(command, cwd, controller.signal).then((result) => {
+      void client.runLocalCommand(command, commandFolder, controller.signal).then((result) => {
         const output = normalizeTerminalText(result.output).trimEnd();
         client.actions.addPaste(
           registry,
@@ -692,7 +742,11 @@ export function Composer({
       "menu.close": close,
       "menu.up": () => setCursor((value) => Math.max(0, value - 1)),
       "menu.down": () => setCursor((value) => Math.min(Math.max(0, rows.length - 1), value + 1)),
-      "menu.choose": () => choose(index),
+      "menu.choose": (key) => {
+        // In a shell Enter runs what is written. It only takes a name that was pointed at.
+        if (menu === "shell" && key?.name !== "tab" && cursor === 0) submit();
+        else choose(index);
+      },
     },
   });
   const onSuggestedReplies =
@@ -756,7 +810,8 @@ export function Composer({
         enabled: menu === null,
         label: onFocusNext ? t("Options/agents") : t("Options"),
         run: () => {
-          if (onFocusNext && focus === focusCount - 1) onFocusNext();
+          if (shellMode) setAsked(shellKey);
+          else if (onFocusNext && focus === focusCount - 1) onFocusNext();
           else setFocus((value) => (value + 1) % focusCount);
         },
       },
@@ -964,6 +1019,10 @@ export function Composer({
             close();
           }}
           onSubmit={() => {
+            if (shellMode) {
+              submit();
+              return;
+            }
             const live = editor.current?.snapshot();
             const trigger = live ? skillCompletionAt(live.text, live.cursor) : null;
             const path = live ? pathCompletionAt(live.text, live.cursor) : null;
@@ -1058,6 +1117,7 @@ export function Composer({
             <Text height={1} tone="success" flexShrink={0}>
               {t("Shell")}
             </Text>
+            <KeyHint action="composer.nextControl" label={t("complete")} />
             <KeyHint action="composer.escape" label={t("leave")} />
           </Stack>
         ) : (

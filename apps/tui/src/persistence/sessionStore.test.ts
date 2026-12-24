@@ -78,6 +78,21 @@ describe("TUI session persistence", () => {
     expect(first.session.sidebarLayout()).toBe("shelves");
   });
 
+  it("turns the old transparent theme into the background setting, once", () => {
+    const path = directory();
+    const first = open(path);
+    const db = new NodeSqlite.DatabaseSync(NodePath.join(path, "ui-state.sqlite"));
+    db.exec("INSERT INTO ui_preferences (field, value) VALUES ('themeName', 'transparent')");
+    db.close();
+    first.session.close();
+    const second = open(path);
+    expect(second.session.themeName()).toBe("hermes");
+    expect(second.session.preference("background")).toBe("clear");
+    second.session.savePreference("background", "solid");
+    second.session.close();
+    expect(open(path).session.preference("background")).toBe("solid");
+  });
+
   it("shares favorite models between concurrent sessions and restores them", () => {
     const path = directory();
     const first = open(path);

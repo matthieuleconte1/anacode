@@ -40,9 +40,13 @@ préférez le lire avant : [`install.sh`](./install.sh).
 
 | Pour                 | Commande                                                 |
 | -------------------- | -------------------------------------------------------- |
-| Mettre à jour        | relancez la commande d'installation                      |
+| Mettre à jour        | automatique, ou `anacode upgrade` tout de suite          |
 | Désinstaller         | `bash ~/.local/share/anacode/install.sh --uninstall`     |
 | Installer une copie  | `git clone`, puis `./install.sh` dans le dossier obtenu  |
+
+Anacode cherche les nouvelles versions à l'ouverture et les installe au lancement suivant, jamais
+pendant que vous l'utilisez. Si une installation échoue, la version précédente est remise. Pour être
+seulement prévenu, ou ne rien recevoir : `/config`, puis « Mises à jour ».
 
 Anacode affiche les mêmes projets et conversations que l'application T3 Code. Le fermer n'arrête pas
 les agents : en quittant une conversation, le terminal affiche la commande qui la rouvre.
@@ -97,7 +101,9 @@ Tapez `/` dans le message. Les compétences (« skills ») de l'agent apparaisse
 | `/threads`, `/sidebar`       | Tous les projets et conversations, panneau de côté                 |
 | `/language`                  | Français ou anglais, pour Anacode et Attenna                       |
 | `/animation`                 | Lumière d'Attenna : liquide, flou, aurore, encre, reflets, ondes |
-| `/theme`, `/config`, `/help` | Couleurs (dont `transparent`), réglages et comptes, aide           |
+| `/update`                    | Chercher et préparer la dernière version                           |
+| `/theme`, `/config`, `/help` | Couleurs, réglages et comptes, aide                                |
+| `/transparent`               | Fond transparent, avec n'importe quel thème                        |
 | `/cursor`                    | Forme du curseur : bloc, trait ou soulignement, fixe ou clignotant |
 | `/exit`                      | Quitter                                                            |
 

@@ -24,14 +24,20 @@ export const THEME_NAMES = Object.keys(PALETTES) as readonly ThemeName[];
 export const isThemeName = (value: unknown): value is ThemeName =>
   typeof value === "string" && Object.hasOwn(PALETTES, value);
 
+/** The background is the first color of a palette. */
+const withClearBackground = (palette: string) => palette.replace(" ", "00 ");
+
 const resolved = new Map<string, SemanticTheme>();
 
-export const resolveTheme = (name: ThemeName, mode: ThemeMode) =>
-  themeOf(`${name}:${mode}`, PALETTES[name][mode]);
+/** `clear` lets the terminal show behind the text. The raised surfaces stay solid. */
+export const resolveTheme = (name: ThemeName, mode: ThemeMode, clear = false) =>
+  clear
+    ? themeOf(`${name}:${mode}:clear`, withClearBackground(PALETTES[name][mode]))
+    : themeOf(`${name}:${mode}`, PALETTES[name][mode]);
 
-/** Attenna has one look, over whatever the terminal shows. Its raised surfaces stay solid. */
+/** Attenna has one look, over whatever the terminal shows. */
 export const resolveAttennaTheme = (mode: ThemeMode) =>
-  themeOf(`attenna:${mode}`, ATTENNA[mode].replace(" ", "00 "));
+  themeOf(`attenna:${mode}`, withClearBackground(ATTENNA[mode]));
 
 export const attennaLight = (theme: SemanticTheme): readonly string[] =>
   ATTENNA_LIGHT[isLightTheme(theme) ? "light" : "dark"];

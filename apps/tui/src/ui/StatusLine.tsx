@@ -11,6 +11,8 @@ import { useSpinner } from "./ThreadActivityIndicator.tsx";
 export interface Toast {
   readonly text: string;
   readonly failed: boolean;
+  /** For what is worth more time than a confirmation. */
+  readonly holdMs?: number;
 }
 
 /** Holds a toast long enough to read, then clears it. Replacing the toast restarts the wait. */
@@ -19,7 +21,7 @@ export function useToast(durationMs = 2_000) {
   useEffect(() => {
     if (!toast) return;
     const fiber = Effect.runFork(
-      Effect.sleep(durationMs).pipe(
+      Effect.sleep(toast.holdMs ?? durationMs).pipe(
         Effect.andThen(
           Effect.sync(() => setToast((current) => (current === toast ? null : current))),
         ),

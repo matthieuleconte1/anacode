@@ -61,11 +61,6 @@ export const ATTENNA_LIGHT = {
 
 export const PALETTES = {
   hermes: HERMES,
-  // Hermes over whatever the terminal shows behind its text. The raised surfaces stay solid.
-  transparent: {
-    dark: HERMES.dark.replace(" ", "00 "),
-    light: HERMES.light.replace(" ", "00 "),
-  },
   opencode: {
     dark: "#0a0a0a #141414 #1e1e1e #eeeeee #808080 #fab283 #5c9cf5 #9d7cd8 #e06c75 #f5a742 #7fd88f #56b6c2 #484848 #3c3c3c #0a0a0a #4fd6be #c53b53 #20303b #37222c #9d7cd8 #fab283 #7fd88f #e5c07b #e5c07b #f5a742 #fab283 #fab283 #9d7cd8 #f5a742 #56b6c2 #7fd88f #e06c75 #808080 #e5c07b",
     light:

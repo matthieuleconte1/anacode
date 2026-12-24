@@ -5,6 +5,20 @@ set -eo pipefail
 # The caller's folder is the one the TUI works in, so nothing here changes directory.
 tui="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/apps/tui"
 
+root="$tui/../.."
+# `atn` passes --attenna first.
+if [[ "$*" == upgrade || "$*" == '--attenna upgrade' ]]; then
+  exec bash "$root/update.sh" upgrade
+fi
+# What an earlier run found. Never in the way of a script, nor of --help and --version.
+if [[ -t 0 && -t 1 && -z "${ANACODE_UPDATED:-}" && ! " $* " =~ \ (-h|--help|-v|--version|-p|--print)\  ]]; then
+  updated="$(bash "$root/update.sh" apply)" || true
+  if [[ -n "$updated" ]]; then
+    # This file may have changed too.
+    ANACODE_UPDATED="$updated" exec bash "$root/start-tui.sh" "$@"
+  fi
+fi
+
 node_runner=(npx --yes node@26.4.0)
 if command -v node >/dev/null 2>&1 \
   && node -e 'const [major, minor] = process.versions.node.split(".").map(Number);
@@ -49,6 +63,8 @@ fi
 if [[ "$show_help" == true ]]; then
   "${node_runner[@]}" "${app[@]}" \
     "${launch_args[@]}"
+  printf '\nUpdates:\n'
+  printf '  anacode upgrade     Install the newest version now\n'
   printf '\nFirst launch:\n'
   printf '  --pair              Connect to the T3 Code open on this computer, then start\n'
   printf '  --link-and-pair     The same, and link that T3 Code to T3 Connect\n'

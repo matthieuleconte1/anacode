@@ -16,6 +16,30 @@ const n = (at, frequency, level = 1) => ({ at, frequency, level });
 const STYLES = {
   anacode: [
     {
+      name: "Murmure", about: "discret : deux notes basses, très douces", volume: 0.45, attack: 0.012,
+      partials: [[1, 1, 0.09], [2, 0.08, 0.04]],
+      question: [0.5, [n(0, 329.63, 0.8), n(0.12, 440)]],
+      fini: [0.4, [n(0, 293.66)]],
+    },
+    {
+      name: "Feutre", about: "discret : un petit toc étouffé", volume: 0.5, attack: 0.004,
+      partials: [[1, 1, 0.035], [1.8, 0.2, 0.015]],
+      question: [0.3, [n(0, 260, 0.8), n(0.1, 330)]],
+      fini: [0.25, [n(0, 230)]],
+    },
+    {
+      name: "Sonar lointain", about: "discret : Sonar, plus bas et plus court", volume: 0.4, attack: 0.012,
+      echo: [0.15, 0.2], partials: [[1, 1, 0.09], [2, 0.05, 0.04]],
+      question: [0.7, [n(0, 349.23, 0.85), n(0.13, 466.16)]],
+      fini: [0.7, [n(0, 293.66)]],
+    },
+    {
+      name: "Ombre", about: "discret : une note grave qui apparaît et s'efface", volume: 0.5, attack: 0.045,
+      partials: [[1, 1, 0.12], [2, 0.12, 0.06]],
+      question: [0.7, [n(0, 220, 0.8), n(0.16, 293.66)]],
+      fini: [0.6, [n(0, 220)]],
+    },
+    {
       name: "Vaisseau", about: "deux bips glissants, science-fiction", attack: 0.006, glide: 1.5, glideTime: 0.05,
       echo: [0.12, 0.3], partials: [[1, 1, 0.12], [1.5, 0.25, 0.08]],
       question: [1, [n(0, 520, 0.8), n(0.15, 780)]],
@@ -102,6 +126,30 @@ const STYLES = {
   ],
   attenna: [
     {
+      name: "Plume", about: "discret : deux notes légères, à peine posées", volume: 0.4, attack: 0.02,
+      echo: [0.12, 0.18], partials: [[1, 1, 0.14], [2, 0.06, 0.06]],
+      question: [0.8, [n(0, 523.25, 0.8), n(0.14, 659.25)]],
+      fini: [0.8, [n(0, 523.25, 0.8), n(0.14, 392)]],
+    },
+    {
+      name: "Brume", about: "discret : un souffle chaud qui passe", volume: 0.45, attack: 0.09,
+      partials: [[1, 1, 0.2], [1.004, 0.5, 0.2], [2, 0.08, 0.1]],
+      question: [1, [n(0, 392, 0.8), n(0.18, 493.88)]],
+      fini: [1, [n(0, 392, 0.8), n(0.18, 329.63)]],
+    },
+    {
+      name: "Perle", about: "discret : une toute petite clochette", volume: 0.3, attack: 0.008,
+      partials: [[1, 1, 0.11], [2.76, 0.08, 0.04]],
+      question: [0.5, [n(0, 783.99, 0.7), n(0.11, 1046.5, 0.8)]],
+      fini: [0.4, [n(0, 783.99)]],
+    },
+    {
+      name: "Coton", about: "discret : une note ronde, très courte", volume: 0.45, attack: 0.018,
+      partials: [[1, 1, 0.07], [2, 0.1, 0.03]],
+      question: [0.45, [n(0, 440, 0.8), n(0.12, 554.37)]],
+      fini: [0.35, [n(0, 440)]],
+    },
+    {
       name: "Carillon", about: "petites cloches légères dans le vent", attack: 0.003,
       echo: [0.13, 0.3], partials: [[1, 1, 0.32], [2.76, 0.22, 0.14], [5.4, 0.06, 0.05]],
       question: [1.3, [n(0, 659.25, 0.8), n(0.17, 987.77)]],
@@ -184,7 +232,7 @@ const STYLES = {
 
 function wave(style, [seconds, notes]) {
   const mix = new Float64Array(Math.round(RATE * seconds));
-  const { attack, partials, glide = 1, glideTime = 0.02, noise, echo, shape } = style;
+  const { attack, partials, glide = 1, glideTime = 0.02, noise, echo, shape, volume = 1 } = style;
   let seed = 7;
   const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 1_073_741_823.5 - 1;
   for (const { at, frequency, level } of notes)
@@ -217,8 +265,8 @@ function wave(style, [seconds, notes]) {
     }
     energy = Math.max(energy, Math.sqrt(sum / window));
   }
-  // Tous au même volume, pour comparer les timbres et non la force.
-  const gain = Math.min(0.12 / energy, 0.6 / peak) * 32_767;
+  // Tous au même volume, sauf les sons discrets, qui sont plus bas exprès.
+  const gain = Math.min(0.12 / energy, 0.6 / peak) * volume * 32_767;
   const data = Buffer.alloc(44 + mix.length * 2);
   data.write("RIFF", 0); data.writeUInt32LE(data.length - 8, 4); data.write("WAVEfmt ", 8);
   data.writeUInt32LE(16, 16); data.writeUInt16LE(1, 20); data.writeUInt16LE(1, 22);

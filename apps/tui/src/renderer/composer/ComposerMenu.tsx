@@ -55,7 +55,7 @@ export function ComposerMenu({
   const { capabilities } = useUi();
   const surface = useThemeColor("panel");
   const edge = useThemeColor("border");
-  const searchable = menu !== "skills" && menu !== "files";
+  const searchable = menu !== "skills" && menu !== "files" && menu !== "shell";
   const labels = rows.map((row) => inlineTerminalText(row.label));
   const labelWidth = rows.some((row) => row.detail)
     ? Math.min(MAX_LABEL_WIDTH, Math.max(0, ...labels.map((label) => stringWidth(label))))

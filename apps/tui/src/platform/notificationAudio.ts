@@ -19,6 +19,8 @@ interface Note {
 }
 
 interface Voice {
+  /** Share of the loudness every chime is first brought to. */
+  readonly volume: number;
   /** How long a note takes to reach its pitch, and the share of it that it starts from. */
   readonly glide?: { readonly from: number; readonly seconds: number };
   readonly attack: number;
@@ -34,46 +36,32 @@ interface Chime {
   readonly notes: readonly Note[];
 }
 
-const SONAR: Voice = {
-  attack: 0.006,
+const MURMUR: Voice = {
+  volume: 0.45,
+  attack: 0.012,
   partials: [
-    [1, 1, 0.13],
-    [2, 0.1, 0.06],
+    [1, 1, 0.09],
+    [2, 0.08, 0.04],
   ],
-  echo: [0.17, 0.35],
 };
-const CELESTA: Voice = {
-  attack: 0.004,
+const COTTON: Voice = {
+  volume: 0.45,
+  attack: 0.018,
   partials: [
-    [1, 1, 0.24],
-    [4, 0.14, 0.07],
-    [2, 0.08, 0.12],
+    [1, 1, 0.07],
+    [2, 0.1, 0.03],
   ],
-  echo: [0.08, 0.18],
-};
-const SMALL_BELLS: Voice = {
-  attack: 0.003,
-  partials: [
-    [1, 1, 0.32],
-    [2.76, 0.22, 0.14],
-    [5.4, 0.06, 0.05],
-  ],
-  echo: [0.13, 0.3],
 };
 
-/** How each side of the app sounds when it asks something, and when it is done. */
+/** How each side of the app sounds when it asks something, and when it is done. Low on purpose. */
 const CHIMES: { readonly [Side in Face]: { readonly [Kind in NotificationSound]: Chime } } = {
   anacode: {
-    input: { voice: SONAR, seconds: 1.1, notes: [note(0, 466.16, 0.9), note(0.14, 622.25)] },
-    completion: { voice: SONAR, seconds: 1.1, notes: [note(0, 392)] },
+    input: { voice: MURMUR, seconds: 0.5, notes: [note(0, 329.63, 0.8), note(0.12, 440)] },
+    completion: { voice: MURMUR, seconds: 0.4, notes: [note(0, 293.66)] },
   },
   attenna: {
-    input: { voice: CELESTA, seconds: 1, notes: [note(0, 1046.5, 0.8), note(0.13, 1567.98, 0.8)] },
-    completion: {
-      voice: SMALL_BELLS,
-      seconds: 1.6,
-      notes: [note(0, 987.77, 0.7), note(0.13, 783.99, 0.8), note(0.29, 659.25, 0.9)],
-    },
+    input: { voice: COTTON, seconds: 0.45, notes: [note(0, 440, 0.8), note(0.12, 554.37)] },
+    completion: { voice: COTTON, seconds: 0.35, notes: [note(0, 440)] },
   },
 };
 
@@ -100,7 +88,7 @@ function evenGain(mix: Float64Array): number {
 /** Small PCM chimes generated locally, so packaged builds need no audio assets. */
 export function notificationWave(kind: NotificationSound, face: Face = "anacode"): Buffer {
   const { voice, seconds, notes } = CHIMES[face][kind];
-  const { glide = { from: 1, seconds: 0.02 }, attack, partials, echo } = voice;
+  const { glide = { from: 1, seconds: 0.02 }, attack, partials, echo, volume } = voice;
   const mix = new Float64Array(Math.round(RATE * seconds));
   const back = echo ? Math.round(echo[0] * RATE) : 0;
   for (let index = 0; index < mix.length; index += 1) {
@@ -122,7 +110,7 @@ export function notificationWave(kind: NotificationSound, face: Face = "anacode"
     // Ends in silence, so nothing clicks when the file does.
     mix[index] = value * Math.min(1, (mix.length - index) / RATE / 0.06);
   }
-  const gain = evenGain(mix);
+  const gain = evenGain(mix) * volume;
   const wave = Buffer.alloc(44 + mix.length * 2);
   wave.write("RIFF", 0);
   wave.writeUInt32LE(wave.length - 8, 4);

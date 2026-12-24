@@ -10,6 +10,7 @@ import {
   type ServerSettings,
 } from "@t3tools/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as Option from "effect/Option";
 import { useContext, useEffect, useState } from "react";
 
@@ -45,6 +46,7 @@ import { SelectionRow } from "../ui/SelectionRow.tsx";
 import { StatusBadge, type StatusTone } from "../ui/StatusBadge.tsx";
 import { inlineTerminalText } from "../ui/textLayout.ts";
 import { LANGUAGES, t } from "../ui/language.ts";
+import { UPDATE_MODES, type UpdateMode, type UpdateState } from "../platform/selfUpdate.ts";
 import { LIGHT_CHOICES } from "./attenna/light.ts";
 import { useThemeControl } from "./ThemeRoot.tsx";
 
@@ -95,6 +97,13 @@ function errorText(error: unknown) {
     ? error.message
     : t("The server rejected the change.");
 }
+
+const NO_UPDATES = Atom.make<UpdateState>({ mode: null, ready: null });
+const UPDATE_WORDS: { readonly [Mode in UpdateMode]: string } = {
+  auto: "Automatic",
+  notify: "Only tell me",
+  off: "Never",
+};
 
 /** The dialog already says this, so the list leaves it out when it has room to. */
 const ROOT_TITLE = "Settings";
@@ -261,7 +270,10 @@ function RootView({
 }) {
   const { providers, push } = props.context;
   const { language, face } = useUi();
-  const { light } = useThemeControl();
+  const { light, clear, saveClear } = useThemeControl();
+  const registry = useContext(RegistryContext);
+  const { updates } = props.context.client;
+  const { mode: updateMode } = useAtomValue(updates?.state ?? NO_UPDATES);
   const ready = providers.filter((provider) => providerStatus(provider).tone === "success").length;
   const needsSetup = providers.filter(
     (provider) => provider.enabled && providerStatus(provider).tone !== "success",
@@ -301,6 +313,17 @@ function RootView({
           description: t("Colors for this terminal."),
           activate: onOpenTheme,
         },
+        ...(face === "anacode"
+          ? [
+              {
+                id: "background",
+                label: t("Transparent background"),
+                value: clear ? t("On") : t("Off"),
+                description: t("Shows your terminal behind any theme."),
+                activate: () => saveClear(!clear),
+              },
+            ]
+          : []),
         {
           id: "cursor",
           label: t("Text cursor"),
@@ -314,6 +337,21 @@ function RootView({
           description: t("The words of Anacode and Attenna. Your agents answer in yours."),
           activate: onOpenLanguage,
         },
+        ...(updates && updateMode
+          ? [
+              {
+                id: "updates",
+                label: t("Updates"),
+                value: t(UPDATE_WORDS[updateMode]),
+                description: t("New versions of Anacode and Attenna, from GitHub."),
+                activate: () => {
+                  const next =
+                    UPDATE_MODES[(UPDATE_MODES.indexOf(updateMode) + 1) % UPDATE_MODES.length]!;
+                  void props.context.run(() => updates.setMode(registry, next));
+                },
+              },
+            ]
+          : []),
         ...(face === "attenna"
           ? [
               {

@@ -89,6 +89,7 @@ export type PreferenceField =
   | "tabs"
   | "verbose"
   | "openIn"
+  | "background"
   | "cursor"
   | "panel"
   | "language"

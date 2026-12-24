@@ -55,7 +55,7 @@ import { copyText } from "../platform/clipboard.ts";
 import type { AppCommandCall } from "../features/chat/appCommands.ts";
 import { makeDraftClient } from "../features/chat/draftThread.ts";
 import { ActivityClockProvider } from "../ui/ThreadActivityIndicator.tsx";
-import { ThemeRoot } from "./ThemeRoot.tsx";
+import { ThemeRoot, useThemeControl } from "./ThemeRoot.tsx";
 import type { FavoriteModel } from "../features/chat/providerChoices.ts";
 import { QueuedMessages } from "./QueuedMessages.tsx";
 
@@ -69,7 +69,9 @@ import { threadVisitAt } from "../features/threads/management.ts";
 import { createSoundTracker } from "../features/chat/notificationSounds.ts";
 import { createNotificationAudio } from "../platform/notificationAudio.ts";
 import { t } from "../ui/language.ts";
+import { TUI_VERSION } from "../version.ts";
 
+const UPDATE_NOTICE_MS = 8_000;
 const NO_SESSION_ERROR = Atom.make<string | null>(null);
 /** What the palette leaves out in Attenna, where there is no project to work on. */
 const CODE_ACTIONS: ReadonlySet<ActionId> = new Set([
@@ -87,6 +89,7 @@ const CODE_ACTIONS: ReadonlySet<ActionId> = new Set([
   "tabs.toggle",
   "terminal.toggle",
   "theme.select",
+  "theme.transparent",
   "threads.browse",
   "workspace.run",
 ]);
@@ -156,6 +159,7 @@ function AppShellContent({
 }: AppShellProps) {
   const renderer = useRenderer();
   const { capabilities, theme, face } = useUi();
+  const { clear, saveClear } = useThemeControl();
   const attenna = face === "attenna";
   const shell = useAtomValue(client.shell);
   const connection = useAtomValue(client.connection);
@@ -616,6 +620,9 @@ function AppShellContent({
       case "cost":
         pushOverlay({ type: "usage", view: name === "cost" ? "cost" : "limits" });
         return;
+      case "update":
+        void lookForUpdate();
+        return;
       case "cursor":
         pushOverlay({ type: "cursor" });
         return;
@@ -627,6 +634,9 @@ function AppShellContent({
         return;
       case "theme":
         pushOverlay({ type: "theme" });
+        return;
+      case "transparent":
+        toggleClear();
         return;
       case "config":
         pushOverlay({ type: "settings" });
@@ -759,6 +769,50 @@ function AppShellContent({
     if (topOverlay(state)?.type === "palette") popOverlay();
     else pushOverlay({ type: "palette" });
   };
+  const { updates } = client;
+  useEffect(() => {
+    if (!updates) return;
+    const say = (text: string) => setNotice({ text, failed: false, holdMs: UPDATE_NOTICE_MS });
+    if (updates.updatedTo) say(t`Updated to version ${updates.updatedTo}.`);
+    updates.check(registry).then(
+      ({ mode, ready }) => {
+        if (!ready) return;
+        say(
+          mode === "auto"
+            ? t`Version ${ready} is ready. It installs the next time you start.`
+            : t`Version ${ready} is out. Type /update to install it.`,
+        );
+      },
+      // Offline, most often. The next start looks again.
+      () => undefined,
+    );
+  }, [updates, registry, setNotice]);
+  const lookForUpdate = async () => {
+    if (!updates) return;
+    setNotice({ text: t("Looking for a new version..."), failed: false, holdMs: UPDATE_NOTICE_MS });
+    try {
+      const { mode, ready } = await updates.check(registry, true);
+      if (ready) await updates.accept();
+      setNotice({
+        text: ready
+          ? t`Version ${ready} is ready. It installs the next time you start.`
+          : mode === null
+            ? t("This copy is updated with Git, not by itself.")
+            : t`You have the newest version, ${TUI_VERSION}.`,
+        failed: false,
+        holdMs: UPDATE_NOTICE_MS,
+      });
+    } catch {
+      setNotice({ text: t("Could not reach GitHub. Try again later."), failed: true });
+    }
+  };
+  const toggleClear = () => {
+    saveClear(!clear);
+    setNotice({
+      text: clear ? t("Solid background.") : t("Transparent background."),
+      failed: false,
+    });
+  };
   const toggleSounds = () => {
     const enabled = !soundsEnabled;
     setSoundsEnabled(enabled);
@@ -798,6 +852,7 @@ function AppShellContent({
       "folder.choose": () => pushOverlay({ type: "folder" }),
       "light.select": { enabled: attenna, run: () => pushOverlay({ type: "light" }) },
       "language.select": () => pushOverlay({ type: "language" }),
+      "theme.transparent": toggleClear,
       "cursor.select": () => pushOverlay({ type: "cursor" }),
       "theme.select": () => pushOverlay({ type: "theme" }),
       "tabs.toggle": { title: tabs.enabled ? t("Hide tabs") : t("Show tabs"), run: toggleTabs },

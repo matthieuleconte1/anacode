@@ -14,7 +14,8 @@ import {
   reattachAuthenticatedTuiEnvironment,
   TuiEnvironmentReattachError,
 } from "../connection/authenticatedEnvironment.ts";
-import { createTuiClient } from "../connection/clientRuntime.ts";
+import { createTuiClient, type TuiClient } from "../connection/clientRuntime.ts";
+import { makeSelfUpdate } from "../platform/selfUpdate.ts";
 import { makeTuiCredentialStore, type TuiCredentialStore } from "../connection/credentialStore.ts";
 import {
   makeTuiLocalEnvironmentSupervisor,
@@ -129,6 +130,9 @@ export async function runTuiPrototype(options: RunTuiPrototypeOptions): Promise<
   if (options.cli.print && !options.cli.prompt && !piped)
     throw new TuiCliUsageError(t("--print needs a message, as an argument or piped in."));
   let sessionState: TuiSessionState | undefined;
+  // Set by the launcher. The programs this app starts must not think they were just updated.
+  const updatedTo = NodeProcess.env.ANACODE_UPDATED || null;
+  delete NodeProcess.env.ANACODE_UPDATED;
   let conversation: OpenConversation | null = null;
   const shutdown = new TuiShutdownController();
   shutdown.attachToProcess(process);
@@ -179,7 +183,10 @@ export async function runTuiPrototype(options: RunTuiPrototypeOptions): Promise<
         });
         const chosenLanguage = sessionState.preference("language");
         if (isLanguage(chosenLanguage)) setLanguage(chosenLanguage);
-        const client = createTuiClient(lease.environment, sessionState);
+        const client: TuiClient = {
+          ...createTuiClient(lease.environment, sessionState),
+          updates: makeSelfUpdate(updatedTo),
+        };
         const { print, prompt = "", model, permissionMode, resume } = options.cli;
         if (print) {
           void runPrint({

@@ -134,6 +134,12 @@ export const ACTIONS = {
     keys: [],
     keywords: "appearance dark light color auto",
   },
+  "theme.transparent": {
+    scope: "app",
+    title: "Turn the transparent background on or off",
+    keys: [],
+    keywords: "theme opacity terminal color",
+  },
   "cursor.select": {
     scope: "app",
     title: "Choose the text cursor",
@@ -2163,6 +2169,13 @@ export const ACTIONS = {
     scope: "theme",
     title: "Switch between dark, light, and the terminal's own",
     keys: ["tab"],
+    ...keyOnly,
+  },
+
+  "theme.background": {
+    scope: "theme",
+    title: "Turn the transparent background on or off",
+    keys: ["shift+tab"],
     ...keyOnly,
   },
 
