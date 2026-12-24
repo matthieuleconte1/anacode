@@ -43,6 +43,7 @@ export const ACTION_SCOPES = {
   pullRequest: { level: 10, title: "Pull request" },
   favorites: { level: 10, title: "Favorite models" },
   theme: { level: 10, title: "Theme" },
+  machines: { level: 11, title: "Machines" },
   settings: { level: 10, title: "Settings" },
   usage: { level: 10, title: "Usage" },
   manage: { level: 10, title: "Manage thread" },
@@ -127,6 +128,12 @@ export const ACTIONS = {
     title: "Exit",
     keys: ["ctrl+c", "ctrl+d"],
     keywords: "quit exit",
+  },
+  "machines.open": {
+    scope: "app",
+    title: "Work on another computer",
+    keys: [],
+    keywords: "machine remote t3 connect environment link share",
   },
   "theme.select": {
     scope: "app",
@@ -2161,6 +2168,14 @@ export const ACTIONS = {
     keys: ["escape"],
     label: "Back",
     hint: 88,
+    ...keyOnly,
+  },
+
+  // Machine picker.
+  "machines.forget": {
+    scope: "machines",
+    title: "Forget this machine",
+    keys: ["ctrl+x"],
     ...keyOnly,
   },
 

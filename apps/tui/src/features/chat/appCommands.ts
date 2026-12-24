@@ -18,6 +18,7 @@ export type AppCommandName =
   | "git"
   | "help"
   | "language"
+  | "machine"
   | "open"
   | "permissions"
   | "rename"
@@ -90,6 +91,11 @@ export const APP_COMMANDS: readonly AppCommand[] = [
     detail: "Turn the transparent background on or off.",
   },
   { name: "cursor", detail: "Change the shape of the text cursor." },
+  {
+    name: "machine",
+    aliases: ["machines", "remote", "computer"],
+    detail: "Work on another computer, with its conversations.",
+  },
   { name: "language", aliases: ["lang", "langue"], detail: "Change the language." },
   {
     name: "animation",

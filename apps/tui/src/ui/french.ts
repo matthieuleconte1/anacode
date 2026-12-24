@@ -1840,5 +1840,60 @@ export const FRENCH: ReadonlyMap<string, string> = new Map(
     " and {0} more": " et {0} de plus",
     "Daemon commands are available in the packaged t3tui (npx t3tui).\n":
       "Les commandes daemon existent dans t3tui empaqueté (npx t3tui).\n",
+    "Work on another computer, with its conversations.":
+      "Travailler sur un autre ordinateur, avec ses conversations.",
+    "Work on another computer": "Travailler sur un autre ordinateur",
+    "This session stays on its own server.": "Cette session reste sur son propre serveur.",
+    Machines: "Machines",
+    "Forget this machine": "Oublier cette machine",
+    "This computer": "Cet ordinateur",
+    "Another computer": "Autre ordinateur",
+    "Copy a link to {0}": "Copier un lien vers {0}",
+    "To paste on another computer": "À coller sur un autre ordinateur",
+    "Add this machine": "Ajouter cette machine",
+    "Paste another computer's link here": "Collez ici le lien d'un autre ordinateur",
+    "Ctrl+X forgets a machine": "Ctrl+X oublie une machine",
+    "{0} was forgotten here.": "{0} est oubliée ici.",
+    "Connecting to {0}...": "Connexion à {0}...",
+    "Adding the machine...": "Ajout de la machine...",
+    "Creating the link...": "Création du lien...",
+    "Link copied. It works once, for five minutes. Keep it to yourself.":
+      "Lien copié. Il marche une fois, pendant 5 minutes. Gardez-le pour vous.",
+    "Copy is not available here. Run: anacode --share":
+      "Copie impossible ici. Lancez : anacode --share",
+    "That did not work. Try again.": "Ça n'a pas marché. Réessayez.",
+    "This machine has an unusable name.": "Le nom de cette machine est inutilisable.",
+    "This is not a complete T3 Code link.": "Ce lien T3 Code n'est pas complet.",
+    "This machine does not answer. Is T3 Code open there?":
+      "Cette machine ne répond pas. T3 Code y est-il ouvert ?",
+    "This link is for the computer you are on.": "Ce lien mène à l'ordinateur où vous êtes.",
+    "The link was refused. It works once, for five minutes.":
+      "Lien refusé. Il marche une seule fois, pendant 5 minutes.",
+    "This machine does not answer, or no longer accepts this link. Paste a new one.":
+      "Cette machine ne répond pas, ou refuse ce lien. Collez-en un nouveau.",
+    "Turn on Network access or T3 Connect in T3 Code: Settings, Sharing & access.":
+      "Allumez Network access dans T3 Code : Settings, Sharing & access.",
+    "This computer is no longer nearby.": "Cet ordinateur n'est plus à proximité.",
+    "Nobody answered on the other computer.": "Personne n'a répondu sur l'autre ordinateur.",
+    "The other computer refused.": "L'autre ordinateur a refusé.",
+    "Asking the other computer...": "Demande à l'autre ordinateur...",
+    "Accept on the other computer. Code: {0}": "Acceptez sur l'autre ordinateur. Code : {0}",
+    "Nearby, not added yet": "À proximité, pas encore ajouté",
+    "Open /machine on another computer nearby to see it here.":
+      "Ouvrez /machine sur un autre ordinateur du réseau pour le voir ici.",
+    "{0} wants to work on this computer.": "{0} veut travailler sur cet ordinateur.",
+    "Code: {0}": "Code : {0}",
+    Refuse: "Refuser",
+    Accept: "Accepter",
+    "It gets full access to T3 Code here": "Il aura tout l'accès à T3 Code ici",
+    "Accept only if the other screen shows the same code":
+      "Acceptez seulement si l'autre écran montre le même code",
+    "{0} can now work here.": "{0} peut maintenant travailler ici.",
+    "T3 Code did not give a link. Run anacode --pair, then try again.":
+      "T3 Code n'a pas donné de lien. Lancez anacode --pair, puis réessayez.",
+    "On the other computer, type /machine and paste this link. It works once, for five minutes.\n":
+      "Sur l'autre ordinateur, tapez /machine et collez ce lien. Il marche une fois, pendant 5 minutes.\n",
+    "  --share             Print a link for /machine on another computer":
+      "  --share             Afficher un lien pour /machine sur un autre ordinateur",
   }),
 );

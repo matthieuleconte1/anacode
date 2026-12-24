@@ -580,6 +580,10 @@ function AppShellContent({
       failed: false,
     });
   };
+  const openMachines = (link = "") => {
+    if (client.machines) pushOverlay({ type: "machines", ...(link ? { link } : {}) });
+    else setNotice({ text: t("This session stays on its own server."), failed: true });
+  };
   const runAppCommand = ({ name, argument }: AppCommandCall) => {
     switch (name) {
       case "anacode":
@@ -628,6 +632,9 @@ function AppShellContent({
         return;
       case "animation":
         pushOverlay({ type: "light" });
+        return;
+      case "machine":
+        openMachines(argument);
         return;
       case "language":
         pushOverlay({ type: "language" });
@@ -854,6 +861,7 @@ function AppShellContent({
       "language.select": () => pushOverlay({ type: "language" }),
       "theme.transparent": toggleClear,
       "cursor.select": () => pushOverlay({ type: "cursor" }),
+      "machines.open": () => openMachines(),
       "theme.select": () => pushOverlay({ type: "theme" }),
       "tabs.toggle": { title: tabs.enabled ? t("Hide tabs") : t("Show tabs"), run: toggleTabs },
       "verbose.toggle": {
@@ -1290,6 +1298,7 @@ function AppShellContent({
           project={homeProject}
           folder={snapshot === null ? null : newFolder}
           onChooseFolder={() => pushOverlay({ type: "folder" })}
+          onChooseMachine={client.machines ? () => openMachines() : undefined}
           loading={snapshot === null}
           favorites={favoriteModels}
           hint={exitHint}

@@ -8,6 +8,7 @@ import {
   TuiEnvironmentReattachError,
   type StartAndConnectAuthenticatedTuiEnvironmentOptions,
 } from "../connection/authenticatedEnvironment.ts";
+import { MachineError } from "../connection/machines.ts";
 import { TUI_DAEMON_COMMANDS, type TuiDaemonCommand } from "../daemon/daemon.ts";
 import { t } from "../ui/language.ts";
 
@@ -23,6 +24,8 @@ export interface TuiCliOptions {
   readonly pairStdin?: boolean;
   readonly newEnvironment?: boolean;
   readonly local?: boolean;
+  /** Prints a link that lets another computer in here, and exits. */
+  readonly share?: boolean;
   /** Opens Attenna, which needs no folder, instead of Anacode. */
   readonly attenna?: boolean;
   /** The first message, given as plain words after the options. */
@@ -83,6 +86,7 @@ export function formatTuiCliError(error: unknown): string {
   if (
     error instanceof TuiCliUsageError ||
     error instanceof TuiPrintError ||
+    error instanceof MachineError ||
     error instanceof TuiEnvironmentReattachError
   )
     return error.message;
@@ -190,6 +194,7 @@ export function parseTuiCliArgs(
   let newEnvironment = false;
   let local = false;
   let attenna = false;
+  let share = false;
   let resume: TuiCliOptions["resume"];
   let print = false;
   let format: "text" | "json" | undefined;
@@ -225,6 +230,7 @@ export function parseTuiCliArgs(
         "--new-environment",
         "--local",
         "--attenna",
+        "--share",
         "--continue",
         "--resume",
         "--print",
@@ -256,12 +262,14 @@ export function parseTuiCliArgs(
       name === "--pair-stdin" ||
       name === "--new-environment" ||
       name === "--local" ||
-      name === "--attenna"
+      name === "--attenna" ||
+      name === "--share"
     ) {
       if (inlineValue !== undefined) throw new TuiCliUsageError(t`${name} does not accept a value`);
       if (name === "--pair-stdin") pairStdin = true;
       else if (name === "--local") local = true;
       else if (name === "--attenna") attenna = true;
+      else if (name === "--share") share = true;
       else newEnvironment = true;
       continue;
     }
@@ -334,6 +342,7 @@ export function parseTuiCliArgs(
       ...(newEnvironment ? { newEnvironment } : {}),
       ...(local ? { local } : {}),
       ...(attenna ? { attenna } : {}),
+      ...(share ? { share } : {}),
       ...(prompt ? { prompt } : {}),
       ...(resume ? { resume } : {}),
       ...(print ? { print: { format: format ?? "text" } } : {}),
@@ -370,6 +379,7 @@ export function formatTuiCliHelp(context: TuiCliParseContext): string {
     t("  --dangerously-skip-permissions  Same as --permission-mode bypassPermissions"),
     "",
     t("Connection:"),
+    t("  --share             Print a link for /machine on another computer"),
     t("  --connect <origin>  Attach only to this HTTP(S) origin with its saved credential"),
     t(
       "  --pair-stdin        Read a T3 pairing link or token from stdin, save the connection, and exit",

@@ -99,6 +99,7 @@ Tapez `/` dans le message. Les compétences (« skills ») de l'agent apparaisse
 | `/worktree`                  | Travailler dans une copie séparée du projet (Git)                  |
 | `/git`, `/terminal`          | Enregistrer et envoyer le code, ouvrir un terminal                 |
 | `/threads`, `/sidebar`       | Tous les projets et conversations, panneau de côté                 |
+| `/machine`                   | Travailler sur un autre ordinateur, avec ses conversations         |
 | `/language`                  | Français ou anglais, pour Anacode et Attenna                       |
 | `/animation`                 | Lumière d'Attenna : liquide, flou, aurore, encre, reflets, ondes |
 | `/update`                    | Chercher et préparer la dernière version                           |
@@ -184,6 +185,17 @@ période : 24 heures, 7, 30 ou 90 jours. Survolez une barre pour voir le détail
 Le coût est le prix qu'aurait facturé l'API, pas ce que vous payez avec un abonnement. Pour compter,
 T3 Code lit l'historique des agents : la première fois, il faut l'autoriser avec `A`.
 
+## Un bord autour de la fenêtre dans Ghostty
+
+Ce bord est la marge du terminal, qu'aucune application ne peut remplir. Dans la configuration de
+Ghostty, cette ligne lui donne la couleur de l'application :
+
+```
+window-padding-color = extend
+```
+
+Rechargez ensuite la configuration, ou rouvrez Ghostty. `/transparent` fait aussi disparaître le bord.
+
 ## Images
 
 Les images jointes et celles que l'agent montre depuis le projet s'affichent dans la conversation :
@@ -194,18 +206,25 @@ ne rien charger d'Internet à votre insu.
 `Ctrl+V` lit l'image copiée sur l'ordinateur où tourne Anacode ; à travers SSH, glissez plutôt le
 chemin d'un fichier.
 
-## Un T3 Code sur un autre ordinateur
+## Travailler sur un autre ordinateur
 
-Dans T3 Code, créez un lien dans **Settings → Connections**, copiez-le, puis donnez l'adresse qu'il
-contient :
+Anacode montre les conversations d'un ordinateur à la fois. Pour passer à un autre, il faut que T3 Code
+y soit ouvert, avec **T3 Connect** ou **Network access** allumé (Settings → Sharing & access).
 
-```bash
-pbpaste | anacode --connect http://192.168.1.20:3773 --pair-stdin
-anacode
-```
+**Sur le même réseau** : ouvrez `/machine` sur les deux ordinateurs, choisissez l'autre dans la liste,
+puis acceptez sur son écran si les deux montrent le même code. Anacode n'utilise le réseau local que
+pendant que ce menu est ouvert (port UDP 37733). Le lien échangé est chiffré.
 
-Ne mettez jamais le lien directement dans la commande : il contient un code secret, et le terminal
-garde l'historique. La connexion est enregistrée dans `~/.t3-tui`, lisible par vous seul.
+**À distance** : lancez `anacode --share` sur l'autre machine, puis collez le lien dans `/machine`. Il
+marche une fois, pendant 5 minutes, et donne accès à la machine : ne le partagez avec personne.
+
+Avec Network access seul, les conversations passent sur le réseau local sans chiffrement ; T3 Connect les
+chiffre et marche aussi hors de chez vous. Anacode le choisit quand il est allumé.
+
+La machine reste ensuite dans `/machine`. Les conversations sans projet sont dans Attenna.
+
+Un lien créé dans T3 Code (**Settings → Connections**) marche aussi. Les connexions sont enregistrées
+dans `~/.t3-tui`, lisible par vous seul.
 
 ## Développer
 

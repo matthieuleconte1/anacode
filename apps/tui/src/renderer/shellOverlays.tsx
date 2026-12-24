@@ -29,6 +29,7 @@ import { SnoozeCustomDialog } from "./SnoozeCustomDialog.tsx";
 import { CursorPicker } from "./CursorPicker.tsx";
 import { LanguagePicker } from "./LanguagePicker.tsx";
 import { LightPicker } from "./LightPicker.tsx";
+import { MachinePicker } from "./MachinePicker.tsx";
 import { ThemePicker } from "./ThemePicker.tsx";
 import { ThreadActionsForm } from "./ThreadManagement.tsx";
 import { ThreadDiff } from "./ThreadDiff.tsx";
@@ -268,6 +269,23 @@ export function renderShellOverlay(
           <ThemePicker active={overlayActive} height={contentRows(24)} onClose={popOverlay} />
         ),
       };
+    case "machines":
+      return client.machines
+        ? {
+            title: t("Machines"),
+            size: { width: 84, height: 16 },
+            content: (
+              <MachinePicker
+                machines={client.machines}
+                here={client.label}
+                {...(overlay.link ? { initialQuery: overlay.link } : {})}
+                active={overlayActive}
+                height={contentRows(16)}
+                onClose={popOverlay}
+              />
+            ),
+          }
+        : null;
     case "light":
       return {
         title: t("Animation"),

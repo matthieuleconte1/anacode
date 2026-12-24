@@ -73,6 +73,7 @@ export interface HomeProps {
   readonly onProblem: (text: string) => void;
   readonly onCommand: (command: AppCommandCall) => void;
   readonly onChooseFolder: () => void;
+  readonly onChooseMachine?: (() => void) | undefined;
 }
 
 /** The first screen: a name, one message box, and nothing else to decide. */
@@ -96,6 +97,7 @@ export function Home({
   onProblem,
   onCommand,
   onChooseFolder,
+  onChooseMachine,
 }: HomeProps) {
   const registry = useContext(RegistryContext);
   const { capabilities, face } = useUi();
@@ -355,17 +357,27 @@ export function Home({
           flexDirection="row"
           paddingY={footerHeight > 1 ? 1 : 0}
         >
-          <Text
+          <Stack
+            id="home-machine"
             height={1}
             flexGrow={1}
             flexShrink={1}
             minWidth={0}
-            tone="muted"
-            wrapMode="none"
-            truncate
+            onMouseDown={(event) => {
+              if (event.button === 0 && active) onChooseMachine?.();
+            }}
           >
-            {inlineTerminalText(client.label)}
-          </Text>
+            <Text
+              height={1}
+              // Elsewhere than on this computer, the name is worth noticing.
+              tone={client.machines?.current ? "accent" : "muted"}
+              wrapMode="none"
+              truncate
+              selectable={false}
+            >
+              {inlineTerminalText(client.label)}
+            </Text>
+          </Stack>
           {onSwitch && width >= 64 ? (
             <Stack
               id="home-switch"

@@ -25,6 +25,8 @@ export type ShellOverlay =
   | { readonly type: "palette" }
   | { readonly type: "favorite-models" }
   | { readonly type: "theme" }
+  /** `link` fills in the one to add. */
+  | { readonly type: "machines"; readonly link?: string }
   | { readonly type: "cursor" }
   | { readonly type: "language" }
   | { readonly type: "light" }

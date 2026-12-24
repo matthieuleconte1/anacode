@@ -172,6 +172,7 @@ import type { TuiSessionState } from "../persistence/sessionState.ts";
 import { saveAttennaModel } from "../features/chat/draftThread.ts";
 import type { SelfUpdate } from "../platform/selfUpdate.ts";
 import { runLocalCommand, type RunLocalCommand } from "../platform/localShell.ts";
+import type { TuiMachines } from "./machines.ts";
 import type { ReattachedAuthenticatedTuiEnvironment } from "./authenticatedEnvironment.ts";
 import { t } from "../ui/language.ts";
 
@@ -360,6 +361,8 @@ export interface TuiClient {
   readonly session?: TuiSessionState;
   /** Absent where nothing should look for updates, such as in tests. */
   readonly updates?: SelfUpdate;
+  /** Absent where the app stays on one server, such as one it started itself. */
+  readonly machines?: TuiMachines;
   /** Kept apart from `session`, which the message being written on home does not have. */
   readonly rememberAttennaModel?: (selection: ModelSelection) => void;
   /** Runs a shell command here. Absent when the threads' folders are on another computer. */

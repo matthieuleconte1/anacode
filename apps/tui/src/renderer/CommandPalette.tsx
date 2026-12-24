@@ -87,6 +87,7 @@ export function CommandPalette({
   initialId,
   initialQuery = "",
   footer,
+  fromQuery,
   onHighlight,
   onSearchQueryChange,
   onChoose,
@@ -103,10 +104,12 @@ export function CommandPalette({
   readonly initialQuery?: string;
   /** Replaces the position counter. */
   readonly footer?: string;
+  /** The one row to offer for text that is not a search, such as a pasted link. */
+  readonly fromQuery?: (query: string) => CommandPaletteItem | null;
   /** Told whenever the cursor lands on another item. */
   readonly onHighlight?: (id: string) => void;
   readonly onSearchQueryChange?: (query: string) => void;
-  readonly onChoose: (id: string) => void;
+  readonly onChoose: (id: string, query: string) => void;
   readonly onClose: () => void;
 }) {
   const { face } = useUi();
@@ -118,7 +121,7 @@ export function CommandPalette({
     ),
   );
   const parsed = parseQuery(query);
-  const filtered = useMemo(() => {
+  const matches = useMemo(() => {
     const { commandsOnly, query: needle } = parseQuery(query);
     if (!needle.trim())
       return items
@@ -133,6 +136,8 @@ export function CommandPalette({
       .toSorted((left, right) => right.value - left.value)
       .map(({ item }) => item);
   }, [items, query]);
+  const offered = fromQuery?.(query);
+  const filtered = offered ? [offered] : matches;
   const normalizedQuery = parsed.commandsOnly ? "" : query.trim().slice(0, 200);
   const searchPending =
     search !== undefined && normalizedQuery.length >= 2 && normalizedQuery !== search.query;
@@ -153,7 +158,7 @@ export function CommandPalette({
   const listedSelection = listed.findIndex((row) => "item" in row && row.index === selected);
   const choose = () => {
     const item = filtered[selected];
-    if (item) onChoose(item.id);
+    if (item) onChoose(item.id, query);
   };
   const moveTo = (index: number) => {
     setCursor(index);
@@ -221,7 +226,7 @@ export function CommandPalette({
         onActivate={(row) => {
           if (!("item" in row)) return;
           setCursor(row.index);
-          onChoose(row.item.id);
+          onChoose(row.item.id, query);
         }}
         renderItem={(row) =>
           "heading" in row ? (
